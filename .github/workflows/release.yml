@@ -1,0 +1,60 @@
+name: Release
+
+# A tag named after the version in appinfo/info.xml, v-prefixed, makes a
+# GitHub release of the app: its section of CHANGELOG.md as the notes and
+# the tarball an admin extracts into apps/ as the asset.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the version
+        id: version
+        run: |
+          app=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' appinfo/info.xml | head -1)
+          echo "tag ${GITHUB_REF_NAME}, info.xml $app"
+          if [ "$GITHUB_REF_NAME" != "v$app" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match info.xml version $app"
+            exit 1
+          fi
+          echo "version=$app" >> "$GITHUB_OUTPUT"
+
+      - name: Take the notes from the changelog
+        # The lines under "## [<version>]", up to the next "## [".
+        run: |
+          awk -v v="${{ steps.version.outputs.version }}" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for ${{ steps.version.outputs.version }}"
+            exit 1
+          fi
+
+      - name: Build the tarball
+        # The js/ bundles and the cores are committed, so the tagged tree
+        # is the app; .gitattributes says what of it to leave out.
+        run: |
+          git archive --format=tar.gz --prefix=arcade/ \
+            -o "arcade-${{ steps.version.outputs.version }}.tar.gz" "$GITHUB_REF_NAME"
+          tar -tzf "arcade-${{ steps.version.outputs.version }}.tar.gz" arcade/appinfo/info.xml
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *alpha*|*beta*|*rc*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            "arcade-${{ steps.version.outputs.version }}.tar.gz" \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag "${flags[@]}"

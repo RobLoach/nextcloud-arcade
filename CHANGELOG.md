@@ -6,6 +6,8 @@ All notable changes to Nextcloud Arcade. The format follows
 
 ## [Unreleased]
 
+## [0.48.32] - 2026-12-08
+
 ### Added
 - The Pictures section of the administration settings shows a sample of
   each system: the first picture of the kind chosen found in your own
@@ -987,7 +989,8 @@ All notable changes to Nextcloud Arcade. The format follows
 ### Added
 - The first version.
 
-[Unreleased]: https://github.com/robloach/nextcloud-arcade/compare/v0.43.2...HEAD
+[Unreleased]: https://github.com/robloach/nextcloud-arcade/compare/v0.48.32...HEAD
+[0.48.32]: https://github.com/robloach/nextcloud-arcade/releases/tag/v0.48.32
 [0.39.5]: https://github.com/robloach/nextcloud-arcade/releases/tag/v0.39.5
 [0.39.4]: https://github.com/robloach/nextcloud-arcade/releases/tag/v0.39.4
 [0.39.3]: https://github.com/robloach/nextcloud-arcade/releases/tag/v0.39.3

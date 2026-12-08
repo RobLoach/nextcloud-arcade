@@ -205,3 +205,20 @@ Disabling the app does not do any of that. Nextcloud runs uninstall repair
 steps on disable, and it disables apps by itself when a server upgrade leaves
 them behind — a library wiped by an upgrade would be a poor welcome back — so
 the step that runs then only drops the queued lookups and the caches.
+
+## Releasing
+
+Move the `[Unreleased]` section of `CHANGELOG.md` under the new version,
+set that version in `appinfo/info.xml` and `package.json`, commit, and push
+a tag of it with a `v` in front:
+
+```sh
+git tag v0.48.32
+git push origin v0.48.32
+```
+
+`.github/workflows/release.yml` then checks the tag against `info.xml`,
+packs the tagged tree into `arcade-<version>.tar.gz` (leaving out what
+`.gitattributes` marks `export-ignore`: sources, tests, tooling), and
+publishes it as a GitHub release with the version's changelog section as
+the notes. A tag with `alpha`, `beta` or `rc` in it is marked a pre-release.

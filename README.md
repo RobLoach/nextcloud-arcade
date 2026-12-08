@@ -38,7 +38,9 @@ compiled to WebAssembly. ROMs are streamed from your files, and run in the brows
 
 ## Installation
 
-1. Put the app into `apps/`:
+1. Put the app into `apps/`, either by extracting the `arcade-<version>.tar.gz`
+	of a [release](https://github.com/robloach/nextcloud-arcade/releases)
+	there, or with git:
 
 	```sh
 	cd /path/to/nextcloud/apps

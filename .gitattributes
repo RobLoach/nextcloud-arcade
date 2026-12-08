@@ -1,0 +1,21 @@
+# What the release tarball leaves out: `git archive` skips these, so the
+# bundle is the app as Nextcloud runs it -- the built js/, not src/, and
+# none of the tooling, tests or development notes.
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.l10nignore export-ignore
+/build export-ignore
+/CLAUDE.md export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/docs export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/psalm.xml export-ignore
+/screenshots export-ignore
+/src export-ignore
+/tests export-ignore
+/translationfiles export-ignore
+/vite.config.mjs export-ignore
+/vitest.config.mjs export-ignore
