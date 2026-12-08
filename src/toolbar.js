@@ -117,8 +117,9 @@ export function attachToolbar({ container, instance, romPath, romName, settings 
 	const setPaused = (value) => {
 		paused = value
 		pauseButton.innerHTML = icon(paused ? ICONS.play : ICONS.pause)
+		// The tooltip says what a click would do; a screen reader hears the
+		// one fixed name, "Pause", and aria-pressed for whether it is.
 		pauseButton.title = paused ? t('arcade', 'Resume') : t('arcade', 'Pause')
-		pauseButton.setAttribute('aria-label', pauseButton.title)
 		setPressed(pauseButton, paused)
 	}
 	setPressed(pauseButton, false)
@@ -307,7 +308,6 @@ export function attachToolbar({ container, instance, romPath, romName, settings 
 		muted = value
 		muteButton.innerHTML = icon(muted ? ICONS.mute : ICONS.volume)
 		muteButton.title = muted ? t('arcade', 'Unmute') : t('arcade', 'Mute')
-		muteButton.setAttribute('aria-label', muteButton.title)
 		setPressed(muteButton, muted)
 	}
 	setMuted(false)

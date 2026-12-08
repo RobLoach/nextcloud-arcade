@@ -186,6 +186,9 @@ All notable changes to Nextcloud Arcade. The format follows
   what each limit is currently set to.
 
 ### Fixed
+- The Pause and Mute buttons keep one name for screen readers and say
+  whether they are on with their pressed state, instead of changing the
+  name as well and being announced as "Resume, pressed".
 - Looking for missing pictures could run forever when a picture could not
   be saved: the game was downloaded again in every batch. A game whose
   picture has a file or folder in its way is now left alone like one that
