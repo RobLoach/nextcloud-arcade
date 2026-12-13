@@ -9,6 +9,7 @@ use OCA\Arcade\Listener\MetadataListener;
 use OCA\Arcade\Service\LibraryService;
 use OCA\Arcade\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\IJobList;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -34,10 +35,14 @@ class RefreshMetadataTest extends TestCase {
 	private array $refreshed = [];
 	/** The jobs queued while running. */
 	private array $queued = [];
+	/** What each of those jobs was queued with. */
+	private array $arguments = [];
 	/** Ids whose file is no longer there. */
 	private array $gone = [];
 	/** Ids holding a row that no part of this app wrote. */
 	private array $foreign = [];
+	/** Ids whose file was read and named nothing. */
+	private array $read = [];
 
 	/**
 	 * A file's metadata as the server hands it over: the keys that were
@@ -83,6 +88,8 @@ class RefreshMetadataTest extends TestCase {
 				foreach ($ids as $id) {
 					if (isset($this->known[$id])) {
 						$found[$id] = $this->metadata([MetadataListener::SYSTEM => 'nes']);
+					} elseif (isset($this->read[$id])) {
+						$found[$id] = $this->metadata([MetadataListener::READ => '1']);
 					} elseif (isset($this->foreign[$id])) {
 						$found[$id] = $this->metadata(['photos-original_date_time' => '2020']);
 					}
@@ -104,6 +111,7 @@ class RefreshMetadataTest extends TestCase {
 		$jobList->method('add')->willReturnCallback(
 			function (mixed $job, mixed $argument = null): void {
 				$this->queued[] = is_string($job) ? $job : $job::class;
+				$this->arguments[] = $argument;
 			},
 		);
 
@@ -212,5 +220,55 @@ class RefreshMetadataTest extends TestCase {
 		$this->runJob('not an array');
 
 		$this->assertSame([], $this->refreshed);
+	}
+
+	public function testAGameReadThatNamedNothingIsNotAskedAboutAgain(): void {
+		$this->library(3);
+		$this->read = [1 => true];
+
+		$this->runJob();
+
+		$this->assertCount(2, $this->refreshed);
+	}
+
+	public function testTheJobPutBackCarriesOnAfterTheLastGameHandedOver(): void {
+		$this->library(RefreshMetadata::BATCH + 10);
+
+		$this->runJob();
+
+		$this->assertSame([['userId' => self::USER, 'after' => RefreshMetadata::BATCH]], $this->arguments);
+	}
+
+	public function testALibraryNothingCanNameIsWalkedToTheEndAndTheJobStops(): void {
+		// Nothing ever names a system for any of these, so nothing known
+		// about them changes between runs. Counted by what is known alone,
+		// the same batch came round on every run and the job put itself
+		// back for ever; carrying its place, it reaches every game once.
+		$this->library(RefreshMetadata::BATCH * 2 + 10);
+
+		$runs = 0;
+		$argument = ['userId' => self::USER];
+		while ($argument !== null && $runs < 10) {
+			$runs++;
+			$this->arguments = [];
+			$this->runJob($argument);
+			$argument = $this->arguments[0] ?? null;
+		}
+
+		$this->assertSame(3, $runs, 'two full batches and the rest');
+		$this->assertCount(RefreshMetadata::BATCH * 2 + 10, $this->refreshed, 'every game, each of them once');
+	}
+
+	public function testARescanCarriedOnIsStillARescan(): void {
+		// The job put back carries its place as well as its user, so asking
+		// for the user alone no longer finds it.
+		$job = $this->createStub(IJob::class);
+		$job->method('getArgument')->willReturn(['userId' => self::USER, 'after' => 200]);
+		$jobList = $this->createStub(IJobList::class);
+		$jobList->method('has')->willReturn(false);
+		$jobList->method('getJobsIterator')->willReturn([$job]);
+
+		$this->assertTrue(RefreshMetadata::isQueuedFor($jobList, self::USER));
+		$this->assertFalse(RefreshMetadata::isQueuedFor($jobList, 'bob'));
 	}
 }

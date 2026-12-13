@@ -124,9 +124,8 @@ class LibraryScanner {
 
 	/** Read again what the games of a user say about themselves, once. */
 	private function readMetadata(string $userId): void {
-		$argument = ['userId' => $userId];
-		if (!$this->jobList->has(RefreshMetadata::class, $argument)) {
-			$this->jobList->add(RefreshMetadata::class, $argument);
+		if (!RefreshMetadata::isQueuedFor($this->jobList, $userId)) {
+			$this->jobList->add(RefreshMetadata::class, ['userId' => $userId]);
 		}
 	}
 }

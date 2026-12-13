@@ -323,7 +323,7 @@ class PageController extends ArcadeController {
 	 * one has finished.
 	 */
 	private function isRescanning(): bool {
-		return $this->jobList->has(RefreshMetadata::class, ['userId' => (string)$this->userId]);
+		return RefreshMetadata::isQueuedFor($this->jobList, (string)$this->userId);
 	}
 
 	/**

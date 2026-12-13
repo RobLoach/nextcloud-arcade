@@ -8,6 +8,11 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- Looking at the games of a library no longer goes round for ever when
+  some of them can't be named a system, such as zips in a folder that
+  names none: the rescan walks the library in order and carries on from
+  where it stopped, so it reaches every game and ends, and the Refresh
+  button comes back.
 - Escape closes the save states and screenshots panels and the actions
   menu while the focus is inside them, handing the focus back to the
   button that opened them, instead of doing nothing -- or, in Files,
