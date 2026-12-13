@@ -8,6 +8,10 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- A public shared folder is no longer taken for one holding games just
+  because a `README.md` or other `.md` note sits in it, and so no longer
+  gets the loosened content security policy games need. A Mega Drive
+  game saved as `.md` still counts by its file type.
 - A game that is closed stops at once: it is paused and its keys let go
   before its saves are sent, instead of playing on, out of sight in
   Files, for as long as the upload takes.

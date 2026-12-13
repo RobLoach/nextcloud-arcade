@@ -100,6 +100,13 @@ class CSPListenerTest extends TestCase {
 		return $file;
 	}
 
+	/** A folder whose listing holds the given files. */
+	private function folderOf(File ...$files): Folder {
+		$folder = $this->createStub(Folder::class);
+		$folder->method('getDirectoryListing')->willReturn($files);
+		return $folder;
+	}
+
 	public function testAUserWithTheAppGetsThePolicy(): void {
 		$user = $this->user();
 		$this->userSession->method('getUser')->willReturn($user);
@@ -195,14 +202,12 @@ class CSPListenerTest extends TestCase {
 	}
 
 	public function testASharedFolderHoldingARomGetsThePolicy(): void {
-		$folder = $this->createStub(Folder::class);
-		$folder->method('getDirectoryListing')->willReturn([
+		$this->shareOf($this->folderOf(
 			$this->file('text/plain', 'readme.txt'),
 			// No ROM mimetype: uploaded before the app registered them,
 			// so the extension has to speak for it.
 			$this->file('application/octet-stream', 'Mario.nes'),
-		]);
-		$this->shareOf($folder);
+		));
 		$listener = $this->anonymousListener('/s/AbCdEfGh');
 
 		$event = $this->event();
@@ -214,16 +219,57 @@ class CSPListenerTest extends TestCase {
 	}
 
 	public function testASharedFolderWithoutGamesGetsNoPolicy(): void {
-		$folder = $this->createStub(Folder::class);
-		$folder->method('getDirectoryListing')->willReturn([
+		$this->shareOf($this->folderOf(
 			$this->file('image/png', 'photo.png'),
 			$this->file('application/pdf', 'paper.pdf'),
-		]);
-		$this->shareOf($folder);
+		));
 		$listener = $this->anonymousListener('/s/AbCdEfGh');
 
 		$event = $this->event();
 		$event->expects($this->never())->method('addPolicy');
+
+		$listener->handle($event);
+	}
+
+	public function testASharedFolderHoldingOnlyAReadmeGetsNoPolicy(): void {
+		// ".md" is a Mega Drive extension too, but a Markdown note far more
+		// often: a share of notes keeps the default policy.
+		$this->shareOf($this->folderOf(
+			$this->file('text/markdown', 'README.md'),
+			$this->file('application/octet-stream', 'firmware.bin'),
+		));
+		$listener = $this->anonymousListener('/s/AbCdEfGh');
+
+		$event = $this->event();
+		$event->expects($this->never())->method('addPolicy');
+
+		$listener->handle($event);
+	}
+
+	public function testASharedFolderHoldingASnesRomGetsThePolicy(): void {
+		$this->shareOf($this->folderOf(
+			$this->file('text/markdown', 'README.md'),
+			$this->file(CoreMap::extensionMimeMap()['sfc'], 'Super Metroid.sfc'),
+		));
+		$listener = $this->anonymousListener('/s/AbCdEfGh');
+
+		$event = $this->event();
+		$event->expects($this->once())
+			->method('addPolicy')
+			->with($this->isInstanceOf(EmptyContentSecurityPolicy::class));
+
+		$listener->handle($event);
+	}
+
+	public function testAMegaDriveDumpCountsByItsMimetype(): void {
+		// The mimetype still speaks for a contested extension.
+		$this->shareOf($this->folderOf(
+			$this->file(CoreMap::extensionMimeMap()['md'], 'Sonic.md'),
+		));
+		$listener = $this->anonymousListener('/s/AbCdEfGh');
+
+		$event = $this->event();
+		$event->expects($this->once())->method('addPolicy');
 
 		$listener->handle($event);
 	}

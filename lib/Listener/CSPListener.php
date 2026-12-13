@@ -148,8 +148,12 @@ class CSPListener implements IEventListener {
 			if (isset($romMimes[$child->getMimetype()])) {
 				return true;
 			}
+			// An extension that means something else as often as a game
+			// does not count on its own: every README.md would otherwise
+			// hand the share the allowances. A Mega Drive dump uploaded as
+			// .md still counts, by its mimetype above.
 			$extension = strtolower(pathinfo($child->getName(), PATHINFO_EXTENSION));
-			if (isset($romExtensions[$extension])) {
+			if (isset($romExtensions[$extension]) && !CoreMap::isContested($extension)) {
 				return true;
 			}
 		}

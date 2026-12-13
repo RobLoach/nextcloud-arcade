@@ -56,11 +56,6 @@ class LibraryService {
 	/** Bumped when the shape of a cached fallbacks entry changes. */
 	private const FALLBACKS_CACHE_VERSION = 1;
 	/**
-	 * Extensions that mean something else at least as often as they mean
-	 * a game, so they only count with corroboration.
-	 */
-	private const CONTESTED = ['md' => true];
-	/**
 	 * Ids asked after in one query. Oracle refuses a list of more than
 	 * a thousand, so a big library is asked about in chunks.
 	 */
@@ -768,7 +763,7 @@ class LibraryService {
 	 */
 	private function systemFor(string $extension, array $parents, array $extensionMap, string $mime = ''): ?string {
 		$system = $extensionMap[$extension] ?? '';
-		if ($system !== '' && isset(self::CONTESTED[$extension])) {
+		if ($system !== '' && CoreMap::isContested($extension)) {
 			if (in_array($mime, CoreMap::mimesOf($system), true)) {
 				return $system;
 			}

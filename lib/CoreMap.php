@@ -214,6 +214,18 @@ class CoreMap {
 	}
 
 	/**
+	 * Extensions that name a system but mean something else at least as
+	 * often as they mean a game: ".md" is a Mega Drive dump to Sega and a
+	 * Markdown note to everyone else. The name alone proves nothing, so
+	 * they only count with corroboration -- the mimetype, or the folder.
+	 */
+	public const CONTESTED = ['md'];
+
+	public static function isContested(string $extension): bool {
+		return in_array(strtolower($extension), self::CONTESTED, true);
+	}
+
+	/**
 	 * Every extension worth listing in a library: the ones that name their
 	 * system, and the ones that need asking about.
 	 *
