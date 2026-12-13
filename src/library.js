@@ -23,6 +23,38 @@ const SORT_KEY = 'arcade-library-sort'
 const SORTS = ['name', 'system', 'size', 'mtime', 'playtime']
 
 /**
+ * What the browser kept under a key, when it lets us ask.
+ *
+ * Storage can be blocked outright, and then even reading it throws. This
+ * module is read as the page loads, so a throw here would leave the whole
+ * app blank over a remembered view; the defaults do just as well.
+ *
+ * @param {string} key the key it was kept under
+ * @return {?string} what was kept, or null
+ */
+function recall(key) {
+	try {
+		return localStorage.getItem(key)
+	} catch (error) {
+		return null
+	}
+}
+
+/**
+ * Keep a value for next time, when the browser lets us.
+ *
+ * @param {string} key the key to keep it under
+ * @param {string} value what to keep
+ */
+function remember(key, value) {
+	try {
+		localStorage.setItem(key, value)
+	} catch (error) {
+		// Without storage it is only forgotten by the next visit.
+	}
+}
+
+/**
  * The sort kept from last time, as the field and the direction.
  *
  * Kept at all because the view and the page size beside it are: picking
@@ -33,7 +65,7 @@ const SORTS = ['name', 'system', 'size', 'mtime', 'playtime']
  * @return {{sort: string, order: string}} what to start out sorted by
  */
 function storedSort() {
-	const [sort, order] = (localStorage.getItem(SORT_KEY) ?? '').split('/')
+	const [sort, order] = (recall(SORT_KEY) ?? '').split('/')
 	return SORTS.includes(sort) && (order === 'asc' || order === 'desc')
 		? { sort, order }
 		: { sort: 'name', order: 'asc' }
@@ -41,7 +73,7 @@ function storedSort() {
 
 /** Remember it for next time. */
 function rememberSort() {
-	localStorage.setItem(SORT_KEY, `${state.sort}/${state.order}`)
+	remember(SORT_KEY, `${state.sort}/${state.order}`)
 }
 
 // Boxarts are the cover of a game and read best big; logos are made to be
@@ -66,8 +98,8 @@ const CACHE_PREFIX = 'arcade-library-page:'
 const CACHE_TTL = 60 * 1000
 
 const state = {
-	view: localStorage.getItem(VIEW_KEY) ?? 'grid',
-	pageSize: Number(localStorage.getItem(PAGE_SIZE_KEY)) || 60,
+	view: recall(VIEW_KEY) ?? 'grid',
+	pageSize: Number(recall(PAGE_SIZE_KEY)) || 60,
 	...storedSort(),
 	offset: 0,
 	search: '',
@@ -593,7 +625,7 @@ function renderPagination(data, reload, status) {
 	pageSize.addEventListener('change', () => {
 		state.pageSize = Number(pageSize.value)
 		state.offset = 0
-		localStorage.setItem(PAGE_SIZE_KEY, String(state.pageSize))
+		remember(PAGE_SIZE_KEY, String(state.pageSize))
 		reload()
 	})
 	pagination.appendChild(pageSize)
@@ -1030,7 +1062,7 @@ export async function renderLibrary(container, onError) {
 
 	const setView = (view) => {
 		state.view = view
-		localStorage.setItem(VIEW_KEY, view)
+		remember(VIEW_KEY, view)
 		if (shown !== null) {
 			// The page is already here, no need to ask for it again.
 			render(shown, true)

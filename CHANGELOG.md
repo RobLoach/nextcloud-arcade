@@ -6,6 +6,12 @@ All notable changes to Nextcloud Arcade. The format follows
 
 ## [Unreleased]
 
+
+### Fixed
+- The app page no longer stays blank when the browser blocks its storage:
+  the library's remembered view, page size and sort fall back to their
+  defaults, and choosing them again simply isn't kept.
+
 ## [0.48.32] - 2026-12-08
 
 ### Added
