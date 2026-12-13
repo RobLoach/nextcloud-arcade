@@ -29,6 +29,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 class CleanupTest extends TestCase {
 	/** The users the instance still has. */
 	private array $users = ['alice'];
+	/** The users the instance still has that are not among the seen ones. */
+	private array $unseen = [];
 	/** The app data state folders, by owner uid (folders keyed by hash). */
 	private array $folders = [];
 	/** @var array<string, array<string, string>> registry: user => key => path */
@@ -110,6 +112,9 @@ class CleanupTest extends TestCase {
 				}
 			},
 		);
+		$userManager->method('userExists')->willReturnCallback(
+			fn (string $uid): bool => in_array($uid, $this->users, true) || in_array($uid, $this->unseen, true),
+		);
 
 		$gameMapper = $this->createStub(GameMapper::class);
 		$gameMapper->method('countsByUser')->willReturnCallback(
@@ -155,11 +160,13 @@ class CleanupTest extends TestCase {
 
 	public function testTheFolderOfAUserThatIsGoneIsRemoved(): void {
 		$this->folders = ['alice' => true, 'bob' => true];
+		$this->games = ['bob' => ['3' => '/Games/His.gb']];
 
 		$tester = $this->tester();
 		$tester->execute([]);
 
 		$this->assertSame(['bob'], $this->deletedFolders);
+		$this->assertSame(['bob'], $this->deletedUsers);
 		$this->assertStringContainsString(
 			'Removed the states of 1 users and 0 games',
 			$tester->getDisplay(),
@@ -192,6 +199,52 @@ class CleanupTest extends TestCase {
 		$this->assertSame([], $this->deletedGames, 'it can come back, saves and all');
 	}
 
+	public function testAFolderNothingElseNamesIsLeftBe(): void {
+		// The folder is named after a hash: with no user id to ask the user
+		// manager about, there is no telling the user is gone.
+		$this->folders = ['alice' => true, 'bob' => true];
+
+		$tester = $this->tester();
+		$tester->execute([]);
+
+		$this->assertSame([], $this->deletedFolders);
+		$this->assertStringContainsString('Removed the states of 0 users and 0 games', $tester->getDisplay());
+	}
+
+	public function testAUserThatExistsButWasNotSeenKeepsEverything(): void {
+		// A backend that is down, or that does not enumerate, leaves a user
+		// out of the seen ones without them being gone.
+		$this->unseen = ['erin'];
+		$this->folders = ['erin' => true];
+		$this->games = ['erin' => ['3' => '/Games/Hers.gb']];
+		$this->paths = ['/Games/Hers.gb' => true];
+		$this->plays = ['erin' => [3]];
+		$this->stillAround = [3 => true];
+
+		$tester = $this->tester();
+		$tester->execute([]);
+
+		$this->assertSame([], $this->deletedFolders);
+		$this->assertSame([], $this->deletedUsers);
+		$this->assertSame([], $this->deletedGames);
+		$this->assertSame([], $this->forgottenPlays);
+		$this->assertStringContainsString('Removed the states of 0 users and 0 games', $tester->getDisplay());
+	}
+
+	public function testAUserThatWasNotSeenAndIsTrulyGoneIsStillSwept(): void {
+		$this->folders = ['frank' => true];
+		$this->games = ['frank' => ['3' => '/Games/His.gb']];
+		$this->plays = ['frank' => [3]];
+
+		$tester = $this->tester();
+		$tester->execute([]);
+
+		$this->assertSame(['frank'], $this->deletedFolders);
+		$this->assertSame(['frank'], $this->deletedUsers);
+		$this->assertSame(['frank'], $this->forgottenPlays);
+		$this->assertStringContainsString('Removed the states of 1 users and 0 games', $tester->getDisplay());
+	}
+
 	public function testARegistryUserWithoutAFolderIsStillSweptWhenGone(): void {
 		// A user whose saves lived in their own files leaves nothing in the
 		// app data; only the registry still names them.
@@ -205,7 +258,7 @@ class CleanupTest extends TestCase {
 
 	public function testADryRunReportsWithoutRemoving(): void {
 		$this->folders = ['alice' => true, 'bob' => true];
-		$this->games = ['alice' => ['7' => '/Games/Gone.nes'], 'carol' => ['3' => '/Games/Hers.gb']];
+		$this->games = ['alice' => ['7' => '/Games/Gone.nes'], 'bob' => ['4' => '/Games/His.gb'], 'carol' => ['3' => '/Games/Hers.gb']];
 
 		$tester = $this->tester();
 		$tester->execute(['--dry-run' => true]);

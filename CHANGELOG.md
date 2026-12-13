@@ -8,6 +8,11 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- The weekly cleanup no longer takes a user it did not see for one that
+  is gone: before removing anyone's saves, games or plays it asks whether
+  the user still exists, so a user backend that is down, or one that does
+  not list its users, costs nobody their saves. An old saves folder that
+  names no known user is left for `occ arcade:cleanup --legacy`.
 - Looking at the games of a library no longer goes round for ever when
   some of them can't be named a system, such as zips in a folder that
   names none: the rescan walks the library in order and carries on from

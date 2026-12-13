@@ -59,17 +59,45 @@ class CleanupService {
 			$keys[LegacyAppDataSaves::keyOf($user->getUID())] = $user->getUID();
 		});
 
-		$users = 0;
+		// Not being seen is no proof of being gone, though: a backend that
+		// is down for the moment, or one that never enumerates its users,
+		// leaves out users who are very much still there. So everybody the
+		// registry or the play counts name who was not seen is asked after
+		// one by one, and only those the user manager says do not exist go.
+		// A user who does turn out to exist is swept like any other.
+		$registry = array_map('strval', array_keys($this->gameMapper->countsByUser()));
+		$played = array_map('strval', array_keys($this->playMapper->totalsByUser()));
+		$gone = [];
+		foreach (array_unique([...$registry, ...$played]) as $userId) {
+			$key = LegacyAppDataSaves::keyOf($userId);
+			if (isset($keys[$key])) {
+				continue;
+			}
+			if ($this->userManager->userExists($userId)) {
+				$keys[$key] = $userId;
+			} else {
+				$gone[$key] = $userId;
+			}
+		}
+
+		// Counted once each, however many places they are removed from.
+		$removed = [];
 		$games = 0;
 		$cleaned = [];
 		foreach ($this->legacy->userFolders() as $key => $folder) {
 			$userId = $keys[$key] ?? null;
 			if ($userId === null) {
-				$report("Removing the states of a user that no longer exists ($key)");
+				// The folder is named after a hash, so a user nothing else
+				// names cannot be asked after, and is left be rather than
+				// taken for gone. All of it goes with --legacy anyway.
+				if (!isset($gone[$key])) {
+					continue;
+				}
+				$report("Removing the states of a user that no longer exists ({$gone[$key]})");
 				if (!$dryRun) {
 					$folder->delete();
 				}
-				$users++;
+				$removed[$gone[$key]] = true;
 				continue;
 			}
 			$cleaned[$userId] = true;
@@ -79,8 +107,7 @@ class CleanupService {
 		// A user whose saves live in their own saves folder leaves nothing
 		// in the app data; the registry is what still names them.
 		$existing = array_flip($keys);
-		foreach (array_keys($this->gameMapper->countsByUser()) as $userId) {
-			$userId = (string)$userId;
+		foreach ($registry as $userId) {
 			if (isset($cleaned[$userId])) {
 				continue;
 			}
@@ -90,7 +117,7 @@ class CleanupService {
 					$this->stateService->deleteAllForUser($userId);
 				}
 				$cleaned[$userId] = true;
-				$users++;
+				$removed[$userId] = true;
 				continue;
 			}
 			$games += $this->cleanUser($userId, $dryRun, $report);
@@ -99,16 +126,13 @@ class CleanupService {
 		// What was played of a game goes with it too: a row per game ever
 		// played, read whole each time the library is drawn.
 		$plays = 0;
-		foreach (array_keys($this->playMapper->totalsByUser()) as $userId) {
-			$userId = (string)$userId;
+		foreach ($played as $userId) {
 			if (!isset($existing[$userId])) {
 				$report("Removing what a user that no longer exists played ($userId)");
 				if (!$dryRun) {
 					$this->playMapper->deleteAllForUser($userId);
 				}
-				if (!isset($cleaned[$userId])) {
-					$users++;
-				}
+				$removed[$userId] = true;
 				continue;
 			}
 			$plays += $this->userFilesystems->forUser($userId, fn (): int => $this->cleanPlaysOf($userId, $dryRun, $report));
@@ -125,7 +149,7 @@ class CleanupService {
 		}
 
 		return [
-			'users' => $users,
+			'users' => count($removed),
 			'games' => $games,
 			'plays' => $plays,
 			'appData' => $appData,
