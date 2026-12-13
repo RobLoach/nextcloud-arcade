@@ -3,7 +3,8 @@ name: CI
 on:
   push:
     branches: [master]
-    # Pre-release tags run the JavaScript build, which every push skips.
+    # Pre-release tags run every job too. A release tag such as v0.48.32
+    # matches none of these, so only release.yml runs on it.
     tags:
       - '*alpha*'
       - '*beta*'
@@ -99,13 +100,14 @@ jobs:
 
   build:
     name: JavaScript build
-    # On every push. The bundles in js/ are committed and are what a
-    # `git pull` installs, so one left behind a change to src/ is one
-    # that ships: the browser gets the old code and nothing says so.
+    # On every push and pull request. The bundles in js/ are committed
+    # and are what a `git pull` installs, so one left behind a change to
+    # src/ is one that ships: the browser gets the old code and nothing
+    # says so.
     # That is not rare either -- the chunk names carry a content hash,
     # so any change to src/ renames files, and the rename is easy to
-    # leave unstaged. This was gated on tags, and no tag has ever been
-    # pushed, so it had never run.
+    # leave unstaged. This used to run only on tags, so it ran too late
+    # to catch a stale bundle before it was pushed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

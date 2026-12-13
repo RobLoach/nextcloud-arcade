@@ -18,18 +18,21 @@ composer test     # the unit test suite
 composer psalm    # static analysis
 ```
 
-Every push and pull request runs the same through GitHub Actions: PHP
-linting on 8.3 and 8.4, the PHP and JavaScript test suites, static
-analysis, a check that `appinfo/info.xml` validates against the app store
-schema and agrees with `package.json` on the version, and a rebuild of
-the bundles that fails if what is committed in `js/` differs from it.
+GitHub Actions runs the same on every push to `master`, every pull
+request, and every pre-release tag (one with `alpha`, `beta` or `rc` in
+it): PHP linting on 8.3 and 8.4, the PHP and JavaScript test suites,
+static analysis, a check that `appinfo/info.xml` validates against the
+app store schema and agrees with `package.json` on the version, and a
+rebuild of the bundles that fails if what is committed in `js/` differs
+from it.
 
-That last one runs on every push rather than at release: `js/` is what a
-`git pull` installs, so a bundle left behind a change to `src/` is one
-that ships. The chunk names carry a content hash, so any change to `src/`
-renames files, and a rename is easy to leave unstaged.
+That last one runs every time rather than only at release: `js/` is
+what a `git pull` installs, so a bundle left behind a change to `src/`
+is one that ships. The chunk names carry a content hash, so any change
+to `src/` renames files, and a rename is easy to leave unstaged.
 
-`build/smoke-test.sh` is that smoke test, and it runs locally too: it
+None of that starts a Nextcloud server. `build/smoke-test.sh` is a smoke
+test that does, and it only runs locally, by hand; CI does not run it. It
 starts a real Nextcloud container (or uses one it is given), installs the
 app, seeds ROMs, walks the endpoints a browser would, and does it all
 again through an app upgrade. Unit tests and Psalm only see the app's own
@@ -39,9 +42,10 @@ Standing that server up is almost the whole of a run — the app's own part
 of it takes seconds — so `SMOKE_REUSE=1 build/smoke-test.sh` keeps the
 installed instance in a named volume and reuses it next time, putting it
 back to how a run expects to find it first: around twenty seconds instead
-of three minutes. Plain runs stay hermetic, which is what CI does and
-what to fall back to when a failure might itself be about leftover state.
-Each phase prints how long it took, so a run getting slower says where.
+of three minutes. Plain runs start from nothing every time, which is
+what to fall back to when a failure might itself be about leftover
+state. Each phase prints how long it took, so a run getting slower says
+where.
 
 The built bundles in `js/` are committed, so rebuild and commit them along
 with any change to `src/` — and bump the patch version whenever the
@@ -54,11 +58,16 @@ appinfo/info.xml            App metadata, repair steps, settings registration
 lib/CoreMap.php             Systems: extensions, mimetypes, cores, folder aliases
 lib/CoreOptions.php         The core options offered in the settings
 lib/AppInfo/Application.php Mimetype registration and event listeners
+lib/Capabilities.php        The arcade key of the server's capabilities
 lib/Controller/             Page, library, settings and save state endpoints
 lib/Listener/               Files and Viewer script loading, Content Security Policy
+lib/Middleware/             A failed request blamed on missing tables, not a bare 500
 lib/Preview/                Box art as the Nextcloud preview of a ROM
-lib/Migration/              Repair steps: mimetypes on install, caches on disable
-lib/Command/                The occ commands: cleanup, uninstall, bios, status
+lib/Migration/              The plays and games tables (Version*), and repair steps:
+                            mimetypes and metadata on install and upgrade, old
+                            storage converted, SNES titles read again, caches
+                            dropped on disable
+lib/Command/                The occ commands: bios, cleanup, cloudsync, repair, status, uninstall
 lib/Activity/               What was played and saved, for the Activity stream
 lib/Notification/           The word under the bell when a box art run is done
 lib/BackgroundJob/          Looking for box art and reading ROMs, away from the browser
@@ -83,6 +92,11 @@ src/player.js               Launcher, ROM fetching, zip extraction, SRAM
 src/toolbar.js              Player control bar
 src/panels/                 Save states, screenshots and resume panels
 src/api.js                  Save state endpoints shared by the panels
+src/dav.js                  The files over WebDAV, without the emulator along
+src/paths.js                A path as the routes take it, in base64url
+src/sidebar.js              Opening the Files sidebar from the app page
+src/startslot.js            A game started in a slot asked for from the sidebar
+src/corequeue.js            One request to the core's file system at a time
 src/statecache.js           The save states of a game, held for the session
 src/progress.js             The progress bar of a game on its way
 src/toast.js                Everything the app says, said the one way
@@ -96,8 +110,11 @@ src/systems.js              System lookup shared by the frontend
 src/keys.js                 Keys, as the browser and RetroArch each name them
 src/format.js               Play times, worded the one way
 src/wait.js                 Waiting for something, but not past a deadline
-tests/unit/                 Unit tests of the logic that has no dependencies
-tests/js/                   The same for the frontend modules, under vitest
+src/volume.js               A volume out of a hundred, as RetroArch's decibels
+src/l10n.js                 Translated text, filled in as text and never as HTML
+tests/unit/                 Unit tests of the PHP: controllers, services, listeners,
+                            commands and repair steps, the server mocked
+tests/js/                   Unit tests of the frontend modules, under vitest
 templates/                  App page and settings markup
 css/                        The library page, the player overlay, the settings and the Files tab
 img/cores/                  Emulator cores
