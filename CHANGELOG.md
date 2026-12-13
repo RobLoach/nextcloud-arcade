@@ -8,6 +8,10 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- Escape closes the save states and screenshots panels and the actions
+  menu while the focus is inside them, handing the focus back to the
+  button that opened them, instead of doing nothing -- or, in Files,
+  closing the game.
 - Forgetting the plays of games that are gone deletes them a chunk of ids
   at a time, so a cleanup with more than a thousand of them no longer
   fails on Oracle.

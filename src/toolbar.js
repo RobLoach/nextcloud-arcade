@@ -648,7 +648,11 @@ export function attachToolbar({ container, instance, romPath, romName, settings 
 		// Nor from our own chrome: a button that has the focus owns its
 		// keys -- Space and Enter press it -- and taking Space there would
 		// pause the game instead of working the button under the finger.
-		if (target instanceof Element && target.closest(CHROME_SELECTOR) !== null) {
+		// Escape is the one exception: no button of ours has a use for it,
+		// and opening a panel or the actions menu puts the focus inside
+		// it, which is exactly when Escape has a layer to put away. Left
+		// alone it would reach the Viewer instead, and close the game.
+		if (event.code !== 'Escape' && target instanceof Element && target.closest(CHROME_SELECTOR) !== null) {
 			return
 		}
 		const action = bound[event.code]
@@ -665,7 +669,9 @@ export function attachToolbar({ container, instance, romPath, romName, settings 
 		event.preventDefault()
 		event.stopPropagation()
 	}
-	// Ahead of the emulator, which listens on the window for its own keys.
+	// Ahead of the emulator, which listens on the window for its own keys,
+	// and ahead of the Viewer's modal, which hears Escape there too: a key
+	// stopped here never reaches either.
 	document.addEventListener('keydown', onKeyDown, true)
 
 	container.appendChild(toolbar)
