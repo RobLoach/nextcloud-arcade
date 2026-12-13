@@ -8,6 +8,9 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- A game that is closed stops at once: it is paused and its keys let go
+  before its saves are sent, instead of playing on, out of sight in
+  Files, for as long as the upload takes.
 - The weekly cleanup no longer takes a user it did not see for one that
   is gone: before removing anyone's saves, games or plays it asks whether
   the user still exists, so a user backend that is down, or one that does

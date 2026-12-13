@@ -128,10 +128,25 @@ export async function startSession({ canvas, container, filename, basename, sour
 		}
 		stopped = true
 		const closing = showClosing(container, basename)
+		// The game is over for the player the moment they close it, but
+		// the core only goes once the saves are safe -- seconds, or a
+		// minute on a slow line, of a game nobody can see still playing
+		// its music and taking the processor. Paused, the way the pause
+		// button does it, it falls silent and stops running frames while
+		// still answering for its battery save. Nostalgist pauses a game
+		// only once, so one the player had paused already stays as it was.
+		try {
+			instance.pause()
+		} catch (error) {
+			console.error('Arcade failed to pause', error)
+		}
+		// The keys and buttons go with it: nothing left to drive, and the
+		// saves being sent need neither. A state being written goes on
+		// through the core's queue and the cache without them.
+		detachToolbar?.()
 		stopPlayTime()
 		closing.say(t('arcade', 'Keeping the in-game save …'))
 		await stopSramSync()
-		detachToolbar?.()
 		// The states saved last went to the server in the background, and
 		// a close that leaves the page would cut them off. The core is not
 		// needed for that, but the page is.
