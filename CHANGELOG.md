@@ -8,6 +8,9 @@ All notable changes to Nextcloud Arcade. The format follows
 
 
 ### Fixed
+- Forgetting the plays of games that are gone deletes them a chunk of ids
+  at a time, so a cleanup with more than a thousand of them no longer
+  fails on Oracle.
 - The app page no longer stays blank when the browser blocks its storage:
   the library's remembered view, page size and sort fall back to their
   defaults, and choosing them again simply isn't kept.

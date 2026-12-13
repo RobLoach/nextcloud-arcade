@@ -47,3 +47,16 @@ namespace Doctrine\DBAL\Types {
 		}
 	}
 }
+
+namespace Doctrine\DBAL\Query\Expression {
+	if (!class_exists(ExpressionBuilder::class)) {
+		class ExpressionBuilder {
+			public const EQ = '=';
+			public const NEQ = '<>';
+			public const LT = '<';
+			public const LTE = '<=';
+			public const GT = '>';
+			public const GTE = '>=';
+		}
+	}
+}

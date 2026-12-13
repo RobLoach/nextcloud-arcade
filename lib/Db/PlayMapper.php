@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Arcade\Db;
 
+use OCA\Arcade\Service\LibraryService;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -171,17 +172,17 @@ class PlayMapper extends UniqueRowMapper {
 
 	/**
 	 * Drop what was counted of games that are gone, by the ids of their
-	 * files.
+	 * files. A chunk of them per query, small enough for Oracle: a whole
+	 * library gone at once is more ids than it takes in one list.
 	 */
 	public function removeFiles(string $userId, int ...$fileIds): void {
-		if ($fileIds === []) {
-			return;
+		foreach (array_chunk($fileIds, LibraryService::ID_CHUNK) as $chunk) {
+			$qb = $this->db->getTypedQueryBuilder();
+			$qb->delete($this->getTableName())
+				->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+				->andWhere($qb->expr()->in('file_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$qb->executeStatement();
 		}
-		$qb = $this->db->getTypedQueryBuilder();
-		$qb->delete($this->getTableName())
-			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
-			->andWhere($qb->expr()->in('file_id', $qb->createNamedParameter($fileIds, IQueryBuilder::PARAM_INT_ARRAY)));
-		$qb->executeStatement();
 	}
 
 	/**
